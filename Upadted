@@ -1,0 +1,187 @@
+#include <iostream>
+#include <string>
+#include <fstream>
+using namespace std;
+
+bool isValidUsername(string username) {
+    if (username.length() < 3) {
+        cout << "Error: Username must be at least 3 characters long!" << endl;
+        return false;
+    }
+    if (username.length() > 15) {
+        cout << "Error: Username must be less than 15 characters!" << endl;
+        return false;
+    }
+    return true;
+}
+
+bool isValidPassword(string password) {
+    if (password.length() < 6) {
+        cout << "Error: Password must be at least 6 characters long!" << endl;
+        return false;
+    }
+    return true;
+}
+
+bool usernameExists(string username) {
+    string fileUser, filePass;
+    ifstream file("users.txt");
+    while (file >> fileUser >> filePass) {
+        if (fileUser == username) {
+            file.close();
+            return true;
+        }
+    }
+    file.close();
+    return false;
+}
+
+void registerUser() {
+    string username, password;
+    cout << "Enter username: ";
+    cin >> username;
+
+    if (!isValidUsername(username)) {
+        return;
+    }
+    if (usernameExists(username)) {
+        cout << "Error: Username already taken! Try a different one." << endl;
+        return;
+    }
+
+    // Keep asking for password until it is valid
+    // Does NOT go back to main menu
+    while (true) {
+        cout << "Enter password: ";
+        cin >> password;
+
+        if (isValidPassword(password)) {
+            break;
+        }
+        cout << "Try again." << endl;
+    }
+
+    ofstream file("users.txt", ios::app);
+    file << username << " " << password << endl;
+    file.close();
+
+    cout << "Success: Account created!" << endl;
+}
+
+void loginUser() {
+    string username, password;
+    string fileUser, filePass;
+    bool found = false;
+
+    cout << "Enter username: ";
+    cin >> username;
+    cout << "Enter password: ";
+    cin >> password;
+
+    if (username.length() == 0) {
+        cout << "Error: Username cannot be empty!" << endl;
+        return;
+    }
+    if (password.length() == 0) {
+        cout << "Error: Password cannot be empty!" << endl;
+        return;
+    }
+
+    ifstream file("users.txt");
+    if (!file) {
+        cout << "Error: No users found! Please register first." << endl;
+        return;
+    }
+
+    while (file >> fileUser >> filePass) {
+        if (fileUser == username && filePass == password) {
+            found = true;
+            break;
+        }
+    }
+    file.close();
+
+    if (found) {
+        cout << "Success: Welcome back, " << username << "!" << endl;
+    } else {
+        cout << "Error: Wrong username or password! Try again or use Forgot Password." << endl;
+    }
+}
+
+void forgotPassword() {
+    string username, newPassword;
+    string fileUser, filePass;
+    bool found = false;
+
+    cout << "Enter username: ";
+    cin >> username;
+
+    if (!usernameExists(username)) {
+        cout << "Error: Username not found! Please register first." << endl;
+        return;
+    }
+
+    cout << "Enter new password: ";
+    cin >> newPassword;
+
+    if (!isValidPassword(newPassword)) {
+        return;
+    }
+
+    ifstream file("users.txt");
+    ofstream temp("temp.txt");
+
+    while (file >> fileUser >> filePass) {
+        if (fileUser == username) {
+            found = true;
+            temp << fileUser << " " << newPassword << endl;
+        } else {
+            temp << fileUser << " " << filePass << endl;
+        }
+    }
+
+    file.close();
+    temp.close();
+
+    remove("users.txt");
+    rename("temp.txt", "users.txt");
+
+    if (found) {
+        cout << "Success: Password changed! You can now login." << endl;
+    }
+}
+
+int main() {
+    int choice;
+
+    while (true) {
+        cout << "\n1. Register" << endl;
+        cout << "2. Login" << endl;
+        cout << "3. Forgot Password" << endl;
+        cout << "4. Exit" << endl;
+        cout << "Enter choice: ";
+        cin >> choice;
+
+        if (cin.fail()) {
+            cin.clear();
+            cin.ignore(1000, '\n');
+            cout << "Error: Please enter a number from 1 to 4!" << endl;
+            continue;
+        }
+
+        if (choice == 1) {
+            registerUser();
+        } else if (choice == 2) {
+            loginUser();
+        } else if (choice == 3) {
+            forgotPassword();
+        } else if (choice == 4) {
+            cout << "Goodbye!" << endl;
+            break;
+        } else {
+            cout << "Error: Invalid choice! Please pick 1 to 4." << endl;
+        }
+    }
+
+    return 0;
+}
