@@ -30,7 +30,7 @@ bool usernameExists(string username) {
         if (fileUser == username) {
             file.close();
             return true;
-        }
+        } 
     }
     file.close();
     return false;
