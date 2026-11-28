@@ -36,21 +36,64 @@ bool usernameExists(string username) {
     return false;
 }
 
+void savePasswordToHistory(string username, string password) {
+    ofstream file("history.txt", ios::app);
+    file << username << " " << password << endl;
+    file.close();
+}
+
+bool isRecentPassword(string username, string newPassword) {
+    string fileUser, filePass;
+    string lastPasswords[100];
+    int count = 0;
+
+    ifstream file("history.txt");
+    while (file >> fileUser >> filePass) {
+        if (fileUser == username) {
+            lastPasswords[count] = filePass;
+            count++;
+        }
+    }
+    file.close();
+
+    int start = 0;
+    if (count > 3) {
+        start = count - 3;
+    }
+
+    for (int i = start; i < count; i++) {
+        if (lastPasswords[i] == newPassword) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void registerUser() {
     string username, password;
-    cout << "Enter username: ";
-    cin >> username;
 
-    if (!isValidUsername(username)) {
-        return;
-    }
-    if (usernameExists(username)) {
-        cout << "Error: Username already taken! Try a different one." << endl;
-        return;
+    // Keep asking for username until it is valid and not taken
+    // Does NOT go back to menu on wrong input
+    while (true) {
+        cout << "Enter username (or type 'back' to cancel): ";
+        cin >> username;
+
+        if (username == "back") {
+            return;
+        }
+        if (!isValidUsername(username)) {
+            cout << "Try again." << endl;
+            continue;
+        }
+        if (usernameExists(username)) {
+            cout << "Error: Username already taken! Try a different one." << endl;
+            cout << "Try again." << endl;
+            continue;
+        }
+        break;
     }
 
     // Keep asking for password until it is valid
-    // Does NOT go back to main menu
     while (true) {
         cout << "Enter password: ";
         cin >> password;
@@ -65,71 +108,108 @@ void registerUser() {
     file << username << " " << password << endl;
     file.close();
 
+    savePasswordToHistory(username, password);
+
     cout << "Success: Account created!" << endl;
 }
 
 void loginUser() {
     string username, password;
     string fileUser, filePass;
-    bool found = false;
 
-    cout << "Enter username: ";
-    cin >> username;
-    cout << "Enter password: ";
-    cin >> password;
+    // Keep asking until login is correct
+    // Does NOT go back to menu on wrong input
+    while (true) {
+        cout << "Enter username (or type 'back' to cancel): ";
+        cin >> username;
 
-    if (username.length() == 0) {
-        cout << "Error: Username cannot be empty!" << endl;
-        return;
-    }
-    if (password.length() == 0) {
-        cout << "Error: Password cannot be empty!" << endl;
-        return;
-    }
-
-    ifstream file("users.txt");
-    if (!file) {
-        cout << "Error: No users found! Please register first." << endl;
-        return;
-    }
-
-    while (file >> fileUser >> filePass) {
-        if (fileUser == username && filePass == password) {
-            found = true;
-            break;
+        if (username == "back") {
+            return;
         }
-    }
-    file.close();
 
-    if (found) {
-        cout << "Success: Welcome back, " << username << "!" << endl;
-    } else {
-        cout << "Error: Wrong username or password! Try again or use Forgot Password." << endl;
+        cout << "Enter password: ";
+        cin >> password;
+
+        if (username.length() == 0) {
+            cout << "Error: Username cannot be empty!" << endl;
+            cout << "Try again." << endl;
+            continue;
+        }
+        if (password.length() == 0) {
+            cout << "Error: Password cannot be empty!" << endl;
+            cout << "Try again." << endl;
+            continue;
+        }
+
+        ifstream file("users.txt");
+        if (!file) {
+            cout << "Error: No users found! Please register first." << endl;
+            return;
+        }
+
+        bool found = false;
+        while (file >> fileUser >> filePass) {
+            if (fileUser == username && filePass == password) {
+                found = true;
+                break;
+            }
+        }
+        file.close();
+
+        if (found) {
+            cout << "Success: Welcome back, " << username << "!" << endl;
+            break;
+        } else {
+            cout << "Error: Wrong username or password!" << endl;
+            cout << "Try again." << endl;
+        }
     }
 }
 
 void forgotPassword() {
     string username, newPassword;
     string fileUser, filePass;
-    bool found = false;
 
-    cout << "Enter username: ";
-    cin >> username;
+    // Keep asking for username until it exists
+    // Does NOT go back to menu on wrong input
+    while (true) {
+        cout << "Enter username (or type 'back' to cancel): ";
+        cin >> username;
 
-    if (!usernameExists(username)) {
-        cout << "Error: Username not found! Please register first." << endl;
-        return;
+        if (username == "back") {
+            return;
+        }
+
+        if (!usernameExists(username)) {
+            cout << "Error: Username not found! Please try again." << endl;
+            cout << "Try again." << endl;
+            continue;
+        }
+        break;
     }
 
-    cout << "Enter new password: ";
-    cin >> newPassword;
+    // Keep asking until new password is valid AND not one of last 3
+    while (true) {
+        cout << "Enter new password: ";
+        cin >> newPassword;
 
-    if (!isValidPassword(newPassword)) {
-        return;
+        if (!isValidPassword(newPassword)) {
+            cout << "Try again." << endl;
+            continue;
+        }
+
+        if (isRecentPassword(username, newPassword)) {
+            cout << "Error: You cannot reuse one of your last 3 passwords! Please choose a different password." << endl;
+            cout << "Try again." << endl;
+            continue;
+        }
+
+        break;
     }
 
     ifstream file("users.txt");
     ofstream temp("temp.txt");
+    bool found = false;
 
     while (file >> fileUser >> filePass) {
         if (fileUser == username) {
@@ -147,6 +227,7 @@ void forgotPassword() {
     rename("temp.txt", "users.txt");
 
     if (found) {
+        savePasswordToHistory(username, newPassword);
         cout << "Success: Password changed! You can now login." << endl;
     }
 }
