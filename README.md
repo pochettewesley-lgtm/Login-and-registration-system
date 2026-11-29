@@ -5,6 +5,7 @@ Login and Registration System
 A user authentication system that lets people create an account and log in securely.
 
 Features
+
 User registration with username/email and password
 User login with credential validation
 Passwords are hashed before being stored (never saved as plain text)
